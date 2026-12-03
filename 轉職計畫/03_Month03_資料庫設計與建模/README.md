@@ -1,51 +1,30 @@
-# Month 03｜資料庫設計與建模：從「查詢資料」升級為「設計架構」
+# Month 03｜資料庫設計與建模：破壞與重建做中學
 
-> **🔗 承接 M01/M02**：你在 M01 一直查詢的 `customers`、`orders`、`order_items`，以及 M02 用 Window Functions 跑業績分析的那個 B2B 資料庫 — 是**有人刻意設計過**的。那個設計背後有正規化原則、索引策略和 ACID 保護。
->
-> **M03 核心目標**：從「用別人設計好的 schema 查資料」，升級為「自己設計生產級 schema」。本月結束後，你會懂得為什麼 M02 的某些查詢走 Seq Scan 而不是 Index Scan、以及如何讓你的 M02 分析 SQL 固化成 Materialized View 讓同事直接用。
+> **本關目標**：先親手對一張「沒設防的爛表」塞進各種髒資料看它怎麼壞掉，再用 **正規化 + 約束 + 索引 + 交易** 親眼看到 PostgreSQL 自動幫你擋下所有錯誤。
 
 ---
 
-## 🗺️ Month 03 四步架構師修煉旅程（Roadmap）
+## 🗺️ 闖關進度條（每關 15–20 分鐘）
 
-```mermaid
-flowchart TD
-    S1["第 1 週：ER 建模 ＋ 三大正規化<br/>閱讀 01 講義 ➜ 消除資料冗餘 ➜ 掌握 1NF/2NF/3NF 與反正規化權衡"]
-    S2["第 2 週：索引底層 ＋ ACID 交易安全<br/>閱讀 02 講義 ➜ 深入 B-Tree 結構 ➜ 掌握事務控制與 4 大隔離層級"]
-    S3["第 3 週：DDL/DML 約束防呆 ＋ 運維備份<br/>閱讀 03 講義 ➜ 設置 CHECK 與外鍵防線 ➜ View 物化視圖 ➜ pg_dump 備份演練"]
-    S4["第 4 週：Milestone 專案 ＋ 審查考核<br/>繪製生產級 ER 圖 ➜ 產出 DDL 腳本 ➜ 通過 Exit Exam 抓出 AI 6 大設計漏洞！"]
-
-    S1 --> S2 --> S3 --> S4
-```
+- [ ] **關卡 1**：[01_關聯式資料庫設計規範與正規化.md](./01_關聯式資料庫設計規範與正規化.md) — 親手塞髒資料搞壞爛表，再看懂 1NF/2NF/3NF 怎麼拆表
+- [ ] **關卡 2**：[02_Index索引原理與ACID交易機制.md](./02_Index索引原理與ACID交易機制.md) — 用 `BEGIN / ROLLBACK` 體驗「反悔撤回資料」，與複合索引順序實驗
+- [ ] **關卡 3**：[03_PostgreSQL_DDL_DML與管理實務.md](./03_PostgreSQL_DDL_DML與管理實務.md) — 親手加上 `CHECK` / `FOREIGN KEY` 防線與 `ON CONFLICT` 更新
+- [ ] **關卡 4**：[Milestone 關聯式架構](./Milestone_B2B關聯式資料庫設計/README.md) ＋ [04_Schema防呆挑戰](./04_Exit_Exam_Schema_Review_Challenge.md) — 跑通完整 6 張表並測試防呆機制
 
 ---
 
-## 📂 本模組教材文件導航
+## ⚡ 1 分鐘環境準備（DBeaver）
 
-| 序號 | 篇章名稱 | 核心目標與學習內容 | 推薦時機 |
-| :---: | :--- | :--- | :---: |
-| **00** | [00_學習計畫與總覽.md](./00_學習計畫與總覽.md) | 📅 **4 週 28 天每日學習排程**、從 M01/M02 銜接橋樑、Git Commit 規範與晉級標準 | 開學第一天必讀 |
-| **01** | [01_關聯式資料庫設計規範與正規化.md](./01_關聯式資料庫設計規範與正規化.md) | 資料異常三種類型、1NF/2NF/3NF 函數相依實例、多對多中介表、反正規化 (Denormalization) 的時機與權衡 | 第 1 週 |
-| **02** | [02_Index索引原理與ACID交易機制.md](./02_Index索引原理與ACID交易機制.md) | B-Tree 索引結構、最左前綴原則、索引失效陷阱、ACID 四大特性、隔離等級與 MVCC、FOR UPDATE 防超賣 | 第 2 週 |
-| **03** | [03_PostgreSQL_DDL_DML與管理實務.md](./03_PostgreSQL_DDL_DML與管理實務.md) | `CREATE TABLE` 完整語法、`ALTER TABLE` 安全遷移、`CHECK`/`FK ON DELETE` 約束、View vs Materialized View、Trigger 自動化、UPSERT | 第 3 週 |
-| **04** | [04_Exit_Exam_Schema_Review_Challenge.md](./04_Exit_Exam_Schema_Review_Challenge.md) | 🎓 **本月結業測驗**：審查 AI 設計的「毒瘤」Schema，抓出 6 大地雷、重構 3NF DDL 並執行 Constraint 破壞性測試 | 第 4 週 |
-| **DB** | [database/](./database/) | 🛠️ **練習資料庫**：`01_b2b_m3_bad_schema.sql`（刻意設計錯誤的 schema，練習識別問題）、`02_b2b_m3_refactored_schema.sql`（標準重構版，作為參考解答） | 第 1 週起動手用 |
-| **專案** | [Milestone_B2B關聯式資料庫設計/](./Milestone_B2B關聯式資料庫設計/README.md) | 🏆 **生產級架構里程碑**：包含 Customers, Products, Orders, Order_Items, Salespeople, Invoices 的完整 Mermaid ER 圖與生產級 DDL 腳本 | 第 4 週 |
+1. 在 DBeaver 建立資料庫 **`b2b_m3_design`**。
+2. 連線到 `b2b_m3_design`，準備好 [`database/`](./database/) 資料夾裡的兩份 SQL：
+   - `01_b2b_m3_bad_schema.sql`（故意寫爛的大寬表）
+   - `02_b2b_m3_refactored_schema.sql`（拆好並加滿防呆的標準版）
+
+> **🔋 低電量提醒**：這關最爽的部分就是「故意輸入錯的資料看 PostgreSQL 報錯攔截你」。精神累的時候，只跑通關卡 1 的「塞髒資料對比實驗」就很有收穫。
 
 ---
 
-## 🎯 本月三層完成度標準 (Three-Tier Mastery)
+## 🔗 學習導航
 
-- 🟢 **Level 1 — Survival (必做及格線)**：
-  - [ ] 理解 Primary Key、Foreign Key、Unique Key 與 NULL 約束。
-  - [ ] 能看懂 ER 圖並寫出簡單的 `CREATE TABLE` 與 `ALTER TABLE`。
-  - [ ] 理解 Transaction 基本指令（`BEGIN`, `COMMIT`, `ROLLBACK`）。
-- 🔵 **Level 2 — Job Ready (標準求職線，80分晉級)**：
-  - [ ] 掌握 1NF / 2NF / 3NF 正規化原則，能獨立設計一對多與多對多中介表。
-  - [ ] 掌握 `CHECK Constraint` 與 `NUMERIC` 精度防呆，避免髒資料入庫。
-  - [ ] 完成 **Milestone: B2B 關聯式資料庫架構設計**。
-  - [ ] 通過 **[04_Exit_Exam_Schema_Review_Challenge.md](./04_Exit_Exam_Schema_Review_Challenge.md)**（抓出 AI 6 大設計漏洞並重構）。
-- 🔴 **Level 3 — Bonus (面試溢價線)**：
-  - [ ] 掌握 View vs Materialized View 定期刷新 Trade-off。
-  - [ ] 深入理解 ACID 中 Isolation Level（4大隔離層級）與死鎖 (Deadlock) 排錯。
-  - [ ] 掌握 `pg_dump` 備份與還原災難復原實務。
+- **路線總覽**：[00_本月學習計畫與目標.md](./00_本月學習計畫與目標.md)
+- **下一站**：[Month 04｜Python 基礎與實用工具](../04_Month04_Python基礎與實用工具/README.md)
